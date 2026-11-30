@@ -126,6 +126,38 @@ def _build_anomaly_detector(X_train: pd.DataFrame, random_state: int = 42) -> Pi
     return anom_pipeline
 
 
+def _compute_model_defaults(cleaned_df: pd.DataFrame) -> Dict[str, Dict[str, Any]]:
+    """Compute typical specs per car model name for auto-filling the Streamlit form."""
+    global_mileage = float(np.nanmedian(cleaned_df["mileage"]))
+    global_engine = float(np.nanmedian(cleaned_df["engine"]))
+    global_power = float(np.nanmedian(cleaned_df["max_power"]))
+
+    defaults: Dict[str, Dict[str, Any]] = {}
+    for name, grp in cleaned_df.groupby("name", sort=False):
+        fuel_mode = grp["fuel"].mode()
+        trans_mode = grp["transmission"].mode()
+        seats_mode = grp["seats"].dropna().mode()
+
+        mileage_val = float(grp["mileage"].median()) if grp["mileage"].notna().any() else global_mileage
+        engine_val = float(grp["engine"].median()) if grp["engine"].notna().any() else global_engine
+        power_val = float(grp["max_power"].median()) if grp["max_power"].notna().any() else global_power
+        seats_val = int(seats_mode.iloc[0]) if not seats_mode.empty else 5
+        year_val = int(round(float(grp["year"].median())))
+        price_val = int(round(float(grp["selling_price"].median()), -3))
+
+        defaults[str(name)] = {
+            "fuel": str(fuel_mode.iloc[0]) if not fuel_mode.empty else "Petrol",
+            "transmission": str(trans_mode.iloc[0]) if not trans_mode.empty else "Manual",
+            "mileage": round(mileage_val, 1),
+            "engine": round(engine_val, 0),
+            "max_power": round(power_val, 1),
+            "seats": seats_val,
+            "year": year_val,
+            "median_price": max(50_000, price_val),
+        }
+    return defaults
+
+
 def train_and_save_model(
     cleaned_df: pd.DataFrame,
     model_path: Optional[Path | str] = None,
@@ -178,6 +210,7 @@ def train_and_save_model(
         },
         "feature_importances": _compute_grouped_feature_importances(pipeline),
         "known_models": sorted(cleaned_df["name"].dropna().unique().tolist()),
+        "model_defaults": _compute_model_defaults(cleaned_df),
         "category_options": {
             col: sorted(cleaned_df[col].dropna().unique().tolist())
             for col in ["fuel", "seller_type", "transmission", "owner"]

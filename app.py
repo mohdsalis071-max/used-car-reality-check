@@ -260,9 +260,14 @@ def _car_input_form(
 ) -> Dict[str, Any]:
     """Render reusable vehicle specification inputs."""
     known_models = model_bundle.get("known_models", [])
+    model_defaults = model_bundle.get("model_defaults", {})
     cat_opts = model_bundle.get("category_options", {})
     stats = model_bundle.get("dataset_stats", {})
     current_year = datetime.now().year
+
+    fuel_opts = cat_opts.get("fuel", ["Petrol", "Diesel", "CNG", "LPG", "Electric"])
+    trans_opts = cat_opts.get("transmission", ["Manual", "Automatic"])
+    seats_opts = stats.get("seats_options", [4, 5, 6, 7, 8])
 
     use_custom_name = st.checkbox(
         "Enter a custom car model name (not in dropdown)",
@@ -283,26 +288,58 @@ def _car_input_form(
             key=f"{prefix}_name_select",
         )
 
+    # Auto-fill specs from dataset whenever the selected car model changes
+    prev_key = f"{prefix}_prev_model"
+    if not use_custom_name and car_name in model_defaults and st.session_state.get(prev_key) != car_name:
+        md = model_defaults[car_name]
+        st.session_state[f"{prefix}_year"] = min(max(1985, int(md["year"])), current_year)
+        if md["fuel"] in fuel_opts:
+            st.session_state[f"{prefix}_fuel"] = md["fuel"]
+        if md["transmission"] in trans_opts:
+            st.session_state[f"{prefix}_transmission"] = md["transmission"]
+        st.session_state[f"{prefix}_mileage"] = float(min(max(1.0, float(md["mileage"])), 60.0))
+        st.session_state[f"{prefix}_engine"] = float(min(max(500.0, float(md["engine"])), 6000.0))
+        st.session_state[f"{prefix}_power"] = float(min(max(20.0, float(md["max_power"])), 600.0))
+        if md["seats"] in seats_opts:
+            st.session_state[f"{prefix}_seats"] = md["seats"]
+        st.session_state[f"{prefix}_asking"] = int(md.get("median_price", default_asking))
+        st.session_state[prev_key] = car_name
+
+    if not use_custom_name and car_name in model_defaults:
+        st.caption(
+            f"Auto-filled typical dataset specs for **{car_name}** (Fuel, Transmission, Mileage, Engine CC, BHP, Seats). "
+            "Adjust any field—especially **Asking Price**, **Year**, and **Kilometres Driven**—to match the listing."
+        )
+
+    # Ensure widget defaults exist in session_state to avoid Streamlit default-vs-session warnings
+    st.session_state.setdefault(f"{prefix}_year", min(default_year, current_year))
+    st.session_state.setdefault(f"{prefix}_fuel", fuel_opts[0])
+    st.session_state.setdefault(f"{prefix}_mileage", float(round(stats.get("median_mileage", 19.0), 1)))
+    st.session_state.setdefault(f"{prefix}_km", default_km)
+    st.session_state.setdefault(f"{prefix}_transmission", trans_opts[0])
+    st.session_state.setdefault(f"{prefix}_engine", float(round(stats.get("median_engine", 1197.0), 0)))
+    st.session_state.setdefault(f"{prefix}_power", float(round(stats.get("median_max_power", 82.0), 1)))
+    st.session_state.setdefault(f"{prefix}_seats", 5 if 5 in seats_opts else seats_opts[0])
+    st.session_state.setdefault(f"{prefix}_asking", default_asking)
+
     c1, c2, c3 = st.columns(3)
     with c1:
         year = st.number_input(
             "Manufacturing Year",
             min_value=1985,
             max_value=current_year + 2,
-            value=min(default_year, current_year),
             step=1,
             key=f"{prefix}_year",
         )
         fuel = st.selectbox(
             "Fuel Type",
-            options=cat_opts.get("fuel", ["Petrol", "Diesel", "CNG", "LPG", "Electric"]),
+            options=fuel_opts,
             key=f"{prefix}_fuel",
         )
         mileage = st.number_input(
             "Mileage (kmpl)",
             min_value=1.0,
             max_value=60.0,
-            value=float(round(stats.get("median_mileage", 19.0), 1)),
             step=0.5,
             key=f"{prefix}_mileage",
         )
@@ -312,20 +349,18 @@ def _car_input_form(
             "Kilometres Driven",
             min_value=-1000,
             max_value=1_000_000,
-            value=default_km,
             step=1000,
             key=f"{prefix}_km",
         )
         transmission = st.selectbox(
             "Transmission",
-            options=cat_opts.get("transmission", ["Manual", "Automatic"]),
+            options=trans_opts,
             key=f"{prefix}_transmission",
         )
         engine = st.number_input(
             "Engine Capacity (CC)",
             min_value=500.0,
             max_value=6000.0,
-            value=float(round(stats.get("median_engine", 1197.0), 0)),
             step=50.0,
             key=f"{prefix}_engine",
         )
@@ -348,22 +383,18 @@ def _car_input_form(
             "Maximum Power (bhp)",
             min_value=20.0,
             max_value=600.0,
-            value=float(round(stats.get("median_max_power", 82.0), 1)),
             step=1.0,
             key=f"{prefix}_power",
         )
 
     c4, c5 = st.columns(2)
     with c4:
-        seats_opts = stats.get("seats_options", [4, 5, 6, 7, 8])
-        default_seat_idx = seats_opts.index(5) if 5 in seats_opts else 0
-        seats = st.selectbox("Number of Seats", options=seats_opts, index=default_seat_idx, key=f"{prefix}_seats")
+        seats = st.selectbox("Number of Seats", options=seats_opts, key=f"{prefix}_seats")
     with c5:
         asking_price = st.number_input(
             "Seller's Asking Price (₹)",
             min_value=0,
             max_value=50_000_000,
-            value=default_asking,
             step=10_000,
             key=f"{prefix}_asking",
         )
