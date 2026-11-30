@@ -33,6 +33,14 @@ def _fmt_inr(value: float) -> str:
     return f"INR {value:,.0f}"
 
 
+def _pdf_safe_text(text: Any) -> str:
+    """Sanitize Unicode symbols unsupported by ReportLab's built-in Helvetica font."""
+    s = str(text or "")
+    for src, dst in [("₹", "INR "), ("✅", "Pass"), ("⚠️", "Warning"), ("⚠", "Warning"), ("❌", "Fail")]:
+        s = s.replace(src, dst)
+    return s.strip()
+
+
 def generate_evaluation_pdf(
     car_specs: Dict[str, Any],
     asking_price: float,
@@ -181,8 +189,8 @@ def generate_evaluation_pdf(
     else:
         flag_rows = [["Severity", "Warning", "Reason & Verification Action"]]
         for f in flags:
-            detail = f"{f['reason']}<br/><i>Action: {f['action']}</i>"
-            flag_rows.append([f["severity"], Paragraph(f["title"], body_style), Paragraph(detail, body_style)])
+            detail = f"{_pdf_safe_text(f['reason'])}<br/><i>Action: {_pdf_safe_text(f['action'])}</i>"
+            flag_rows.append([f["severity"], Paragraph(_pdf_safe_text(f["title"]), body_style), Paragraph(detail, body_style)])
         flag_table = Table(flag_rows, colWidths=[22 * mm, 48 * mm, 108 * mm])
         flag_table.setStyle(
             TableStyle(
@@ -233,7 +241,7 @@ def generate_evaluation_pdf(
     )
     story.append(maint_table)
     story.append(Spacer(1, 3))
-    story.append(Paragraph(str(maintenance.get("assumptions_note", "")), muted_style))
+    story.append(Paragraph(_pdf_safe_text(maintenance.get("assumptions_note", "")), muted_style))
 
     # 5. Plain-English Explanations & Recommendation
     story.append(Paragraph("5. Plain-English Explanations & Final Recommendation", section_style))
@@ -268,8 +276,12 @@ def generate_evaluation_pdf(
         "Independent mechanic inspection completed": False,
     }
     chk_rows = [["Checklist Item", "User Status"]]
-    for item_label, checked in default_checklist.items():
-        chk_rows.append([item_label, "Checked by User" if checked else "Pending"])
+    for item_label, status in default_checklist.items():
+        if isinstance(status, bool):
+            status_text = "Checked by User" if status else "Pending"
+        else:
+            status_text = _pdf_safe_text(status)
+        chk_rows.append([_pdf_safe_text(item_label), status_text])
     chk_table = Table(chk_rows, colWidths=[125 * mm, 53 * mm])
     chk_table.setStyle(
         TableStyle(

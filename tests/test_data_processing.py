@@ -4,7 +4,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from modules.data_loader import clean_car_dataset, extract_numeric_value, infer_vehicle_segment, validate_columns
+from modules.data_loader import (
+    clean_car_dataset,
+    extract_numeric_value,
+    infer_vehicle_segment,
+    validate_columns,
+    validate_single_car_input,
+)
 
 
 def test_extract_numeric_value_with_units():
@@ -84,3 +90,26 @@ def test_infer_vehicle_segment():
     assert infer_vehicle_segment("Toyota Fortuner 4x2", 2755, 7) == "SUV"
     assert infer_vehicle_segment("Honda City i-VTEC", 1498, 5) == "Sedan"
     assert infer_vehicle_segment("Maruti Swift VXI", 1197, 5) == "Hatchback"
+
+
+def test_validate_single_car_input_rejects_nan_and_negative_km():
+    valid_car = {
+        "name": "Maruti Swift VXI",
+        "year": 2018,
+        "km_driven": 40000,
+        "fuel": "Petrol",
+        "seller_type": "Individual",
+        "transmission": "Manual",
+        "owner": "First Owner",
+        "mileage": 21.0,
+        "engine": 1197,
+        "max_power": 82,
+        "seats": 5,
+    }
+    ok, issues = validate_single_car_input(valid_car)
+    assert ok and not issues
+
+    bad_car = dict(valid_car, km_driven=-100, mileage=float("nan"), year=2099)
+    ok_bad, issues_bad = validate_single_car_input(bad_car)
+    assert not ok_bad
+    assert len(issues_bad) >= 3

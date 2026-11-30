@@ -80,6 +80,12 @@ def test_explanations_and_pdf_generation():
     assert "INR 500,000" in expl["price_explanation"]
     assert expl["final_recommendation"]
 
-    pdf_bytes = generate_evaluation_pdf(car, 490000, pred, risk, maint, expl)
+    checklist = {
+        "Original Registration Certificate (RC) verified": "Pass ✅",
+        "Brake pads/discs condition checked": "Warning ⚠️",
+        "No fluid leaks under the vehicle": "Fail ❌",
+        "Test drive completed on varied roads": "Not Checked",
+    }
+    pdf_bytes = generate_evaluation_pdf(car, 490000, pred, risk, maint, expl, checklist_items=checklist)
     assert pdf_bytes.startswith(b"%PDF-")
     assert len(pdf_bytes) > 1000

@@ -29,20 +29,16 @@ DEFAULT_MODEL_PATH = BASE_DIR / "models" / "car_price_model.joblib"
 
 
 def build_price_pipeline(random_state: int = 42) -> Pipeline:
-    """Create the scikit-learn Pipeline with ColumnTransformer and RandomForestRegressor."""
+    """Create the scikit-learn Pipeline with ColumnTransformer + RandomForestRegressor."""
     numeric_transformer = Pipeline(
-        steps=[
-            ("imputer", SimpleImputer(strategy="median")),
-        ]
+        steps=[("imputer", SimpleImputer(strategy="median"))]
     )
-
     categorical_transformer = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="most_frequent")),
             ("onehot", OneHotEncoder(handle_unknown="ignore")),
         ]
     )
-
     preprocessor = ColumnTransformer(
         transformers=[
             ("num", numeric_transformer, NUMERIC_FEATURES),
@@ -50,24 +46,17 @@ def build_price_pipeline(random_state: int = 42) -> Pipeline:
         ],
         remainder="drop",
     )
-
     regressor = RandomForestRegressor(
         n_estimators=200,
         random_state=random_state,
         min_samples_leaf=2,
         n_jobs=-1,
     )
-
-    return Pipeline(
-        steps=[
-            ("preprocessor", preprocessor),
-            ("regressor", regressor),
-        ]
-    )
+    return Pipeline(steps=[("preprocessor", preprocessor), ("regressor", regressor)])
 
 
 def _compute_grouped_feature_importances(pipeline: Pipeline) -> List[Dict[str, Any]]:
-    """Aggregate OneHotEncoded RandomForest feature importances back to original input features."""
+    """Aggregate OneHotEncoded feature importances back to original input features."""
     preprocessor: ColumnTransformer = pipeline.named_steps["preprocessor"]
     regressor: RandomForestRegressor = pipeline.named_steps["regressor"]
     importances = regressor.feature_importances_
@@ -85,18 +74,18 @@ def _compute_grouped_feature_importances(pipeline: Pipeline) -> List[Dict[str, A
                 grouped[orig] += float(imp)
         elif fname.startswith("cat__"):
             rest = fname.replace("cat__", "", 1)
-            matched = False
             for col in CATEGORICAL_FEATURES:
                 if rest.startswith(f"{col}_"):
                     grouped[col] += float(imp)
-                    matched = True
                     break
-            if not matched:
-                grouped[rest] = grouped.get(rest, 0.0) + float(imp)
 
     total = sum(grouped.values()) or 1.0
     result = [
-        {"feature": feat, "importance": round(val / total, 4), "importance_pct": round((val / total) * 100, 2)}
+        {
+            "feature": feat,
+            "importance": round(val / total, 4),
+            "importance_pct": round((val / total) * 100, 2),
+        }
         for feat, val in grouped.items()
     ]
     result.sort(key=lambda item: item["importance"], reverse=True)
@@ -104,7 +93,7 @@ def _compute_grouped_feature_importances(pipeline: Pipeline) -> List[Dict[str, A
 
 
 def _build_anomaly_detector(X_train: pd.DataFrame, random_state: int = 42) -> Pipeline:
-    """Fit an IsolationForest on numeric vehicle specs + age + km_per_year (training split only)."""
+    """Fit IsolationForest on numeric vehicle specs (training split only)."""
     current_year = datetime.now().year
     df_anom = pd.DataFrame()
     df_anom["age"] = np.maximum(1, current_year - X_train["year"].astype(float))
@@ -115,24 +104,22 @@ def _build_anomaly_detector(X_train: pd.DataFrame, random_state: int = 42) -> Pi
     df_anom["max_power"] = X_train["max_power"].astype(float)
     df_anom["seats"] = X_train["seats"].astype(float)
 
-    anom_pipeline = Pipeline(
+    return Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="median")),
             ("scaler", StandardScaler()),
             ("iforest", IsolationForest(contamination=0.05, random_state=random_state)),
         ]
-    )
-    anom_pipeline.fit(df_anom)
-    return anom_pipeline
+    ).fit(df_anom)
 
 
 def _compute_model_defaults(cleaned_df: pd.DataFrame) -> Dict[str, Dict[str, Any]]:
-    """Compute typical specs per car model name for auto-filling the Streamlit form."""
+    """Compute typical specs per car model name for auto-filling the form."""
+    defaults: Dict[str, Dict[str, Any]] = {}
     global_mileage = float(np.nanmedian(cleaned_df["mileage"]))
     global_engine = float(np.nanmedian(cleaned_df["engine"]))
     global_power = float(np.nanmedian(cleaned_df["max_power"]))
 
-    defaults: Dict[str, Dict[str, Any]] = {}
     for name, grp in cleaned_df.groupby("name", sort=False):
         fuel_mode = grp["fuel"].mode()
         trans_mode = grp["transmission"].mode()
@@ -164,9 +151,9 @@ def train_and_save_model(
     test_size: float = 0.2,
     random_state: int = 42,
 ) -> Dict[str, Any]:
-    """Train RandomForestRegressor & IsolationForest on train split, evaluate on test split, and save bundle."""
+    """Train RandomForest + IsolationForest, evaluate on test split, save bundle."""
     if len(cleaned_df) < 10:
-        raise ValueError("At least 10 valid rows are required to train and evaluate the model.")
+        raise ValueError("At least 10 valid rows are needed to train the model.")
 
     X = cleaned_df[FEATURE_COLUMNS].copy()
     y = cleaned_df[TARGET_COLUMN].copy()
@@ -178,6 +165,7 @@ def train_and_save_model(
     pipeline = build_price_pipeline(random_state=random_state)
     pipeline.fit(X_train, y_train)
 
+    # Evaluate on held-out test set — metrics are NEVER hardcoded
     y_pred = pipeline.predict(X_test)
     mae = float(mean_absolute_error(y_test, y_pred))
     rmse = float(np.sqrt(mean_squared_error(y_test, y_pred)))
@@ -189,12 +177,9 @@ def train_and_save_model(
     train_ages = np.maximum(1, current_year - X_train["year"].astype(float))
     train_km_per_year = X_train["km_driven"].astype(float) / train_ages
 
-    sample_count = min(400, len(y_test))
+    # Store ALL test-set predictions for the Model Insights page
     eval_sample = pd.DataFrame(
-        {
-            "actual_price": y_test.iloc[:sample_count].values,
-            "predicted_price": y_pred[:sample_count],
-        }
+        {"actual_price": y_test.values, "predicted_price": y_pred}
     )
 
     bundle: Dict[str, Any] = {
@@ -218,7 +203,9 @@ def train_and_save_model(
         "dataset_stats": {
             "year_min": int(cleaned_df["year"].min()),
             "year_max": int(cleaned_df["year"].max()),
-            "seats_options": sorted(cleaned_df["seats"].dropna().astype(int).unique().tolist()),
+            "seats_options": sorted(
+                cleaned_df["seats"].dropna().astype(int).unique().tolist()
+            ),
             "median_km_per_year": float(np.nanmedian(train_km_per_year)),
             "p95_km_per_year": float(np.nanpercentile(train_km_per_year, 95)),
             "p05_km_per_year": float(np.nanpercentile(train_km_per_year, 5)),
@@ -242,9 +229,9 @@ def load_model_bundle(model_path: Optional[Path | str] = None) -> Dict[str, Any]
     path = Path(model_path) if model_path is not None else DEFAULT_MODEL_PATH
     if not path.exists():
         raise FileNotFoundError(
-            f"Trained model not found at '{path}'. Run train_model.py or train from the Dashboard."
+            f"Trained model not found at '{path}'. "
+            "Run train_model.py or train from the Dashboard."
         )
-
     bundle = joblib.load(path)
     if not isinstance(bundle, dict) or "pipeline" not in bundle:
         raise ValueError("Saved model file is corrupted or missing the prediction pipeline.")
@@ -252,7 +239,7 @@ def load_model_bundle(model_path: Optional[Path | str] = None) -> Dict[str, Any]
 
 
 def validate_car_input(car_specs: Dict[str, Any]) -> pd.DataFrame:
-    """Validate and format a single vehicle input dictionary into a 1-row DataFrame matching training columns."""
+    """Validate and format a single vehicle input into a 1-row DataFrame."""
     missing = [col for col in FEATURE_COLUMNS if col not in car_specs]
     if missing:
         raise ValueError(f"Missing required car input fields: {', '.join(missing)}")
@@ -280,7 +267,7 @@ def predict_fair_price(
     car_specs: Dict[str, Any],
     model_bundle: Dict[str, Any],
 ) -> Dict[str, Any]:
-    """Predict fair market price, indicative error range, and model familiarity flag."""
+    """Predict fair market price with indicative error range."""
     input_df = validate_car_input(car_specs)
     pipeline: Pipeline = model_bundle["pipeline"]
 
@@ -294,32 +281,29 @@ def predict_fair_price(
     known_models = set(model_bundle.get("known_models", []))
     is_known_model = str(car_specs["name"]).strip() in known_models
 
-    # Optional IsolationForest anomaly check
+    # IsolationForest anomaly check
     anomaly_flag = False
     anomaly_score: Optional[float] = None
     anom_pipeline = model_bundle.get("anomaly_pipeline")
     if anom_pipeline is not None:
-        current_year = datetime.now().year
-        age = max(1.0, float(current_year - float(car_specs["year"])))
-        km_driven = max(0.0, float(car_specs["km_driven"]))
-        anom_df = pd.DataFrame(
-            [
-                {
-                    "age": age,
-                    "km_driven": km_driven,
-                    "km_per_year": km_driven / age,
-                    "mileage": float(car_specs["mileage"]),
-                    "engine": float(car_specs["engine"]),
-                    "max_power": float(car_specs["max_power"]),
-                    "seats": float(car_specs["seats"]),
-                }
-            ]
-        )
-        pred_label = int(anom_pipeline.predict(anom_df)[0])
-        anomaly_flag = pred_label == -1
         try:
+            current_year = datetime.now().year
+            age = max(1.0, float(current_year - float(car_specs["year"])))
+            km_driven = max(0.0, float(car_specs["km_driven"]))
+            anom_df = pd.DataFrame([{
+                "age": age,
+                "km_driven": km_driven,
+                "km_per_year": km_driven / age,
+                "mileage": float(car_specs["mileage"]),
+                "engine": float(car_specs["engine"]),
+                "max_power": float(car_specs["max_power"]),
+                "seats": float(car_specs["seats"]),
+            }])
+            pred_label = int(anom_pipeline.predict(anom_df)[0])
+            anomaly_flag = pred_label == -1
             anomaly_score = float(anom_pipeline.decision_function(anom_df)[0])
         except Exception:
+            anomaly_flag = False
             anomaly_score = None
 
     return {

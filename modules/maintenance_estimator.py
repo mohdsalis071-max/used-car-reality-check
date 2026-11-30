@@ -12,55 +12,41 @@ from modules.data_loader import BASE_DIR, infer_vehicle_segment
 
 DEFAULT_RATES_PATH = BASE_DIR / "data" / "maintenance_rates.csv"
 
-DEFAULT_FALLBACK_RATES = pd.DataFrame(
-    [
-        {
-            "segment": "Hatchback",
-            "base_annual_service": 5500,
-            "age_rate_per_year": 900,
-            "mileage_rate_per_10k_km": 1200,
-            "tyres_annual_reserve": 3500,
-            "brakes_annual_reserve": 1800,
-            "battery_annual_reserve": 1400,
-            "suspension_annual_reserve": 2000,
-            "other_repair_reserve": 2500,
-            "uncertainty_pct": 0.20,
-        },
-        {
-            "segment": "Sedan",
-            "base_annual_service": 8500,
-            "age_rate_per_year": 1400,
-            "mileage_rate_per_10k_km": 1700,
-            "tyres_annual_reserve": 5000,
-            "brakes_annual_reserve": 2600,
-            "battery_annual_reserve": 1800,
-            "suspension_annual_reserve": 3200,
-            "other_repair_reserve": 4000,
-            "uncertainty_pct": 0.22,
-        },
-        {
-            "segment": "SUV",
-            "base_annual_service": 12000,
-            "age_rate_per_year": 2000,
-            "mileage_rate_per_10k_km": 2400,
-            "tyres_annual_reserve": 7500,
-            "brakes_annual_reserve": 3600,
-            "battery_annual_reserve": 2400,
-            "suspension_annual_reserve": 4800,
-            "other_repair_reserve": 5500,
-            "uncertainty_pct": 0.25,
-        },
-    ]
-)
+DEFAULT_FALLBACK_RATES = pd.DataFrame([
+    {
+        "segment": "Hatchback", "base_annual_service": 5500,
+        "age_rate_per_year": 900, "mileage_rate_per_10k_km": 1200,
+        "tyres_annual_reserve": 3500, "brakes_annual_reserve": 1800,
+        "battery_annual_reserve": 1400, "suspension_annual_reserve": 2000,
+        "other_repair_reserve": 2500, "uncertainty_pct": 0.20,
+    },
+    {
+        "segment": "Sedan", "base_annual_service": 8500,
+        "age_rate_per_year": 1400, "mileage_rate_per_10k_km": 1700,
+        "tyres_annual_reserve": 5000, "brakes_annual_reserve": 2600,
+        "battery_annual_reserve": 1800, "suspension_annual_reserve": 3200,
+        "other_repair_reserve": 4000, "uncertainty_pct": 0.22,
+    },
+    {
+        "segment": "SUV", "base_annual_service": 12000,
+        "age_rate_per_year": 2000, "mileage_rate_per_10k_km": 2400,
+        "tyres_annual_reserve": 7500, "brakes_annual_reserve": 3600,
+        "battery_annual_reserve": 2400, "suspension_annual_reserve": 4800,
+        "other_repair_reserve": 5500, "uncertainty_pct": 0.25,
+    },
+])
 
 
 def load_maintenance_rates(rates_path: Optional[Path | str] = None) -> pd.DataFrame:
-    """Load configurable maintenance rates CSV, falling back to built-in prototype defaults if missing."""
+    """Load configurable maintenance rates CSV, falling back to defaults."""
     path = Path(rates_path) if rates_path is not None else DEFAULT_RATES_PATH
     if not path.exists():
         return DEFAULT_FALLBACK_RATES.copy()
-    df = pd.read_csv(path)
-    return df
+    try:
+        df = pd.read_csv(path)
+        return df
+    except Exception:
+        return DEFAULT_FALLBACK_RATES.copy()
 
 
 def _fuel_multiplier(fuel: str) -> float:
@@ -91,7 +77,7 @@ def estimate_maintenance_costs(
     rates_df: Optional[pd.DataFrame] = None,
     segment_override: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Estimate annual and monthly maintenance ranges across 6 categories using configurable rates."""
+    """Estimate annual and monthly maintenance ranges across 6 categories."""
     df_rates = rates_df if rates_df is not None else load_maintenance_rates()
 
     name = str(car_specs.get("name", ""))
@@ -113,12 +99,10 @@ def estimate_maintenance_costs(
     engine_mult = _engine_multiplier(engine_cc)
     combined_mult = round(fuel_mult * engine_mult, 3)
 
-    # Core allowances
     base_service = float(row["base_annual_service"]) * fuel_mult * engine_mult
     age_allowance = float(row["age_rate_per_year"]) * min(vehicle_age, 20)
     mileage_allowance = float(row["mileage_rate_per_10k_km"]) * (min(km_driven, 350_000.0) / 10_000.0)
 
-    # Wear factor scales tyre/brake/suspension/other reserves gently with age & km
     wear_factor = 1.0 + min(0.65, (vehicle_age * 0.03) + (km_driven / 100_000.0) * 0.25)
 
     categories = [
@@ -142,14 +126,12 @@ def estimate_maintenance_costs(
         mid_rounded = round(max(0.0, mid_val), 2)
         min_val = round(mid_rounded * (1.0 - uncertainty), 2)
         max_val = round(mid_rounded * (1.0 + uncertainty), 2)
-        breakdown.append(
-            {
-                "category": cat_name,
-                "min_cost": min_val,
-                "mid_cost": mid_rounded,
-                "max_cost": max_val,
-            }
-        )
+        breakdown.append({
+            "category": cat_name,
+            "min_cost": min_val,
+            "mid_cost": mid_rounded,
+            "max_cost": max_val,
+        })
         total_mid += mid_rounded
         total_min += min_val
         total_max += max_val
@@ -174,7 +156,7 @@ def estimate_maintenance_costs(
             "wear_factor": round(wear_factor, 3),
         },
         "assumptions_note": (
-            "Illustrative prototype assumptions based on configurable segment rate cards "
+            "⚠️ Illustrative prototype assumptions based on configurable segment rate cards "
             "(not verified workshop quotations). Edit data/maintenance_rates.csv or adjust rates "
             "in the UI to match local garage or authorised service-centre quotes."
         ),
