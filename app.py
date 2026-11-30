@@ -41,86 +41,276 @@ st.set_page_config(
 
 # ───────────────────────────────────────── Custom Theme CSS ───────────────────
 st.markdown("""
+<!--
+THESIS: Treat every evaluation as a buyer's inspection dossier, not a generic dashboard.
+OWN-WORLD: Cool mineral paper, graphite ink, restrained inspection-lime, crisp rules, and a compact utility sans.
+STORY: Compare the seller's ask with market estimates, surface risks and likely upkeep, then decide what to verify.
+FIRST VIEWPORT: A direct buyer-focused masthead leads into model evidence, dataset coverage, and clear next actions.
+FORM: An operating buyer's dossier with a persistent side rail and a report-like main workspace.
+-->
 <style>
-/* ── Global ── */
-.stApp { background-color: #F1F5F9; }
+:root {
+    --ink: #202820;
+    --ink-soft: #334036;
+    --muted: #59645b;
+    --paper: #f2f4ef;
+    --surface: #ffffff;
+    --line: #d7ddd4;
+    --accent: #c4df62;
+    --accent-ink: #26330d;
+    --success-bg: #e7f2e7;
+    --success-ink: #28512d;
+    --warning-bg: #fff1d6;
+    --warning-ink: #70480c;
+    --danger-bg: #fbe8e5;
+    --danger-ink: #7b2c25;
+    --info-bg: #e9eee8;
+}
+
+.stApp { background: var(--paper); color: var(--ink); }
+.stApp, .stApp button, .stApp input, .stApp textarea {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+[data-testid="stMainBlockContainer"] {
+    max-width: 1440px;
+    padding: 2.25rem 3rem 4rem;
+}
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stToolbar"] { right: 1rem; }
+
+h1, h2, h3, h4 {
+    color: var(--ink) !important;
+    font-weight: 650 !important;
+    letter-spacing: -0.025em;
+}
+h1 { font-size: 2rem !important; }
+h2 { font-size: 1.45rem !important; }
+h3 { font-size: 1.15rem !important; }
+p, li { color: var(--ink-soft); }
+[data-testid="stCaptionContainer"] p { color: var(--muted); }
+hr { border-color: var(--line); }
+
+/* The side rail acts as the persistent index for the buyer's workspace. */
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
+    background: var(--ink);
+    border-right: 1px solid #3e4a40;
 }
-section[data-testid="stSidebar"] * { color: #CBD5E1 !important; }
-section[data-testid="stSidebar"] .stRadio label[data-checked="true"] { color: #FFFFFF !important; font-weight: 700; }
-section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2,
-section[data-testid="stSidebar"] h3 { color: #FFFFFF !important; }
-h1, h2, h3, h4 { color: #0F172A !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif; font-weight: 700; }
-
-/* ── Metric Cards ── */
-div[data-testid="stMetric"] {
-    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px;
-    padding: 1rem 1.15rem; box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+section[data-testid="stSidebar"] > div { background: transparent; }
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+    color: #d0d8ce !important;
 }
-div[data-testid="stMetricLabel"] { color: #64748B !important; font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
-div[data-testid="stMetricValue"] { color: #0F172A !important; font-weight: 700; }
-
-/* ── Buttons ── */
-.stButton > button[kind="primary"] {
-    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
-    border: none; border-radius: 8px; font-weight: 600;
-    box-shadow: 0 2px 8px rgba(37,99,235,0.25);
-    transition: all 0.15s ease;
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3 { color: #ffffff !important; }
+section[data-testid="stSidebar"] [role="radiogroup"] label {
+    min-height: 2.6rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: #d0d8ce;
+    transition: background-color 160ms ease, color 160ms ease;
 }
-.stButton > button[kind="primary"]:hover { box-shadow: 0 4px 14px rgba(37,99,235,0.35); transform: translateY(-1px); }
-.stButton > button { border-radius: 8px; font-weight: 600; }
+section[data-testid="stSidebar"] [role="radiogroup"] label:hover {
+    background: #29352b;
+    color: #ffffff;
+}
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 650;
+}
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) * {
+    color: var(--accent-ink) !important;
+}
+section[data-testid="stSidebar"] [data-testid="stAlert"] {
+    background: #29352b;
+    border: 1px solid #435144;
+    color: #f1f4ef;
+}
 
-/* ── Hero Card ── */
+/* A report masthead, not a promotional gradient panel. */
 .hero-card {
-    background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 50%, #1D4ED8 100%);
-    color: #FFF; padding: 2rem 2.25rem; border-radius: 16px; margin-bottom: 1.5rem;
-    box-shadow: 0 8px 32px rgba(15,23,42,0.18); position: relative; overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    align-items: stretch;
+    gap: 2rem;
+    margin: 0 0 1.75rem;
+    padding: 1.8rem 0 1.45rem;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
 }
-.hero-card::after {
-    content: '🚗'; position: absolute; right: 2rem; top: 50%; transform: translateY(-50%);
-    font-size: 4rem; opacity: 0.12;
+.hero-copy { align-self: center; max-width: 760px; }
+.hero-card h1 {
+    margin: 0;
+    max-width: 14ch;
+    font-size: 2.45rem !important;
+    line-height: 1.08;
+    letter-spacing: -0.045em;
 }
-.hero-card h1 { color: #FFF !important; margin: 0; font-size: 2rem; letter-spacing: 0.3px; }
-.hero-card p { color: #BFDBFE; margin: 0.5rem 0 0 0; font-size: 1.05rem; }
+.hero-card p {
+    max-width: 66ch;
+    margin: 0.85rem 0 0;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.55;
+}
+.hero-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem 1.2rem;
+    background: var(--ink);
+    color: #ffffff;
+}
+.hero-brand span, .hero-brand small {
+    color: #d0d8ce;
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+}
+.hero-brand strong {
+    color: var(--accent);
+    font-size: 1.6rem;
+    line-height: 1;
+    letter-spacing: -0.04em;
+}
+.hero-brand small { padding-top: 0.45rem; border-top: 1px solid #536054; }
 
-/* ── Status Badges ── */
-.badge-green {
-    display: inline-block; background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0;
-    padding: 0.3rem 0.85rem; border-radius: 999px; font-weight: 600; font-size: 0.85rem;
+/* Metrics, tables, and controls use one quiet report vocabulary. */
+div[data-testid="stMetric"] {
+    min-height: 104px;
+    padding: 1rem 1.05rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 2px 0 rgba(32, 40, 32, 0.035);
 }
-.badge-amber {
-    display: inline-block; background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;
-    padding: 0.3rem 0.85rem; border-radius: 999px; font-weight: 600; font-size: 0.85rem;
+div[data-testid="stMetricLabel"] {
+    color: var(--muted) !important;
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
 }
-.badge-red {
-    display: inline-block; background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA;
-    padding: 0.3rem 0.85rem; border-radius: 999px; font-weight: 600; font-size: 0.85rem;
+div[data-testid="stMetricValue"] { color: var(--ink) !important; font-weight: 700; }
+div[data-testid="stMetricDelta"] { font-size: 0.82rem; }
+
+.stButton > button, .stDownloadButton > button {
+    min-height: 2.65rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid #8a9588;
+    border-radius: 4px;
+    color: var(--ink);
+    background: var(--surface);
+    font-weight: 650;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-.badge-blue {
-    display: inline-block; background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE;
-    padding: 0.3rem 0.85rem; border-radius: 999px; font-weight: 600; font-size: 0.85rem;
+.stButton > button:hover, .stDownloadButton > button:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+    background: #e8ece5;
+}
+.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
+    border-color: var(--ink);
+    color: var(--accent-ink);
+    background: var(--accent);
+    box-shadow: none;
+}
+.stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
+    border-color: var(--ink);
+    background: #d3e984;
+}
+.stButton > button:focus-visible, .stDownloadButton > button:focus-visible,
+input:focus-visible, textarea:focus-visible {
+    outline: 3px solid #657c2b !important;
+    outline-offset: 2px;
 }
 
-/* ── Risk Flag Cards ── */
+[data-baseweb="input"] > div, [data-baseweb="select"] > div,
+[data-testid="stDateInput"] input, [data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea {
+    border-color: #aeb8ac !important;
+    border-radius: 4px !important;
+    background: var(--surface);
+}
+[data-baseweb="input"] > div:focus-within, [data-baseweb="select"] > div:focus-within {
+    border-color: #657c2b !important;
+    box-shadow: 0 0 0 1px #657c2b !important;
+}
+[data-testid="stExpander"] {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.55);
+}
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+}
+[data-testid="stFileUploader"] section {
+    border: 1px dashed #8a9588;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.badge-green, .badge-amber, .badge-red, .badge-blue {
+    display: inline-block;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+.badge-green { background: var(--success-bg); color: var(--success-ink); }
+.badge-amber { background: var(--warning-bg); color: var(--warning-ink); }
+.badge-red { background: var(--danger-bg); color: var(--danger-ink); }
+.badge-blue { background: var(--info-bg); color: #354d37; }
+
 .flag-box {
-    border-left: 4px solid #CBD5E1; border-radius: 10px;
-    padding: 1rem 1.15rem; margin-bottom: 0.75rem;
-    box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+    margin: 0 0 0.8rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
 }
-.flag-High { background: #FEF2F2; border-left-color: #DC2626; }
-.flag-Medium { background: #FFFBEB; border-left-color: #D97706; }
-.flag-Low { background: #EFF6FF; border-left-color: #2563EB; }
-
-/* ── Section Cards ── */
+.flag-High { background: var(--danger-bg); border-color: #dfb2ab; }
+.flag-Medium { background: var(--warning-bg); border-color: #e2c888; }
+.flag-Low { background: var(--info-bg); border-color: #c5d0c3; }
 .section-card {
-    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px;
-    padding: 1.25rem 1.5rem; margin-bottom: 1rem;
-    box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+    margin-bottom: 1rem;
+    padding: 1.15rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
 }
+.checklist-header {
+    margin: 1rem 0 0.5rem;
+    padding: 0.7rem 0.85rem;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--line);
+    background: #e8ece5;
+}
+[data-testid="stAlert"] { border-radius: 4px; }
+.stProgress > div > div { background: var(--ink); }
+.js-plotly-plot .plotly .modebar { opacity: 0.45; }
 
-/* ── Checklist ── */
-.checklist-header { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 0.5rem; }
+@media (max-width: 900px) {
+    [data-testid="stMainBlockContainer"] { padding: 1.5rem 1.5rem 3rem; }
+    .hero-card { grid-template-columns: minmax(0, 1fr) 190px; gap: 1.2rem; }
+    .hero-card h1 { font-size: 2rem !important; }
+}
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] { padding: 1rem 1rem 2rem; }
+    .hero-card { grid-template-columns: 1fr; gap: 1rem; padding: 1.15rem 0; }
+    .hero-card h1 { font-size: 1.8rem !important; }
+    .hero-brand { min-height: 112px; }
+    div[data-testid="stMetric"] { min-height: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -399,10 +589,17 @@ def _run_full_analysis(specs: Dict, asking: float, model_bundle: Dict, price_thr
 
 def page_dashboard(model_bundle: Optional[Dict[str, Any]]) -> None:
     st.markdown("""
-    <div class="hero-card">
-        <h1>USED-CAR REALITY CHECK</h1>
-        <p>Know the car before you buy the car — AI-powered fair valuation, risk screening &amp; maintenance forecasting for first-time buyers in India.</p>
-    </div>
+    <section class="hero-card" aria-labelledby="dashboard-title">
+        <div class="hero-copy">
+            <h1 id="dashboard-title">Know the car before you buy the car.</h1>
+            <p>Fair-price estimates, risk screening, and maintenance forecasts for first-time used-car buyers in India.</p>
+        </div>
+        <div class="hero-brand" aria-label="Used-Car Reality Check">
+            <span>USED-CAR</span>
+            <strong>REALITY<br>CHECK</strong>
+            <small>PRICE · RISK · UPKEEP</small>
+        </div>
+    </section>
     """, unsafe_allow_html=True)
 
     if model_bundle is None:
@@ -517,7 +714,7 @@ def page_analyse_car(model_bundle: Optional[Dict[str, Any]]) -> None:
             x=["Indicative Low", "ML Fair Estimate", "Indicative High", "Seller Asking"],
             y=[prediction["indicative_low"], prediction["predicted_price"],
                prediction["indicative_high"], asking],
-            marker_color=["#93C5FD", "#1D4ED8", "#93C5FD", "#0F172A"],
+            marker_color=["#d4dbcf", "#c4df62", "#d4dbcf", "#202820"],
         )])
         price_fig.update_layout(title="Price Comparison (₹)", yaxis_title="Price (₹)",
                                 template="plotly_white", height=350)
@@ -528,7 +725,7 @@ def page_analyse_car(model_bundle: Optional[Dict[str, Any]]) -> None:
         maint_fig = px.bar(bdf, x="mid_cost", y="category", orientation="h",
                            title=f"Maintenance Breakdown ({maintenance['segment']})",
                            labels={"mid_cost": "Annual Cost (₹)", "category": ""},
-                           color_discrete_sequence=["#1D4ED8"], template="plotly_white")
+                           color_discrete_sequence=["#829b3f"], template="plotly_white")
         maint_fig.update_layout(height=350, yaxis={"categoryorder": "total ascending"})
         st.plotly_chart(maint_fig, use_container_width=True)
 
@@ -631,7 +828,7 @@ def page_compare_cars(model_bundle: Optional[Dict[str, Any]]) -> None:
             "Vehicle": ["Car A"] * 3 + ["Car B"] * 3,
         })
         fig = px.bar(chart_df, x="Metric", y="Amount (₹)", color="Vehicle", barmode="group",
-                     title="Financial Comparison (₹)", color_discrete_sequence=["#1D4ED8", "#0F172A"],
+                     title="Financial Comparison (₹)", color_discrete_sequence=["#829b3f", "#202820"],
                      template="plotly_white")
         st.plotly_chart(fig, use_container_width=True)
 
@@ -733,7 +930,7 @@ def page_maintenance_estimator(model_bundle: Optional[Dict[str, Any]]) -> None:
             fig = px.bar(bdf, x="mid_cost", y="category", orientation="h",
                          title="Annual Maintenance Breakdown by Category",
                          labels={"mid_cost": "Est. Annual Cost (₹)", "category": ""},
-                         color_discrete_sequence=["#1D4ED8"], template="plotly_white")
+                         color_discrete_sequence=["#829b3f"], template="plotly_white")
             fig.update_layout(height=380, yaxis={"categoryorder": "total ascending"})
             st.plotly_chart(fig, use_container_width=True)
 
@@ -847,12 +1044,12 @@ def page_model_insights(model_bundle: Optional[Dict[str, Any]]) -> None:
                 eval_df, x="actual_price", y="predicted_price",
                 title=f"Actual vs Predicted Price ({len(eval_df):,} test samples)",
                 labels={"actual_price": "Actual Price (₹)", "predicted_price": "Predicted Price (₹)"},
-                opacity=0.5, color_discrete_sequence=["#1D4ED8"], template="plotly_white",
+                opacity=0.5, color_discrete_sequence=["#829b3f"], template="plotly_white",
             )
             max_val = max(eval_df["actual_price"].max(), eval_df["predicted_price"].max())
             fig_scatter.add_trace(go.Scatter(
                 x=[0, max_val], y=[0, max_val], mode="lines",
-                name="Ideal (y=x)", line=dict(color="#0F172A", dash="dash"),
+                name="Ideal (y=x)", line=dict(color="#202820", dash="dash"),
             ))
             fig_scatter.update_layout(height=420)
             st.plotly_chart(fig_scatter, use_container_width=True)
@@ -862,7 +1059,7 @@ def page_model_insights(model_bundle: Optional[Dict[str, Any]]) -> None:
                 eval_df, x="residual", nbins=40,
                 title="Residual Distribution (Actual − Predicted)",
                 labels={"residual": "Residual Error (₹)"},
-                color_discrete_sequence=["#0F172A"], template="plotly_white",
+                color_discrete_sequence=["#829b3f"], template="plotly_white",
             )
             fig_res.update_layout(height=420)
             st.plotly_chart(fig_res, use_container_width=True)
@@ -890,10 +1087,17 @@ def page_about() -> None:
     st.title("ℹ️ About USED-CAR REALITY CHECK")
 
     st.markdown("""
-    <div class="hero-card" style="background: linear-gradient(135deg, #1E293B 0%, #334155 100%);">
-        <h1 style="font-size: 1.5rem;">Know the car before you buy the car.</h1>
-        <p>An AI/ML decision-support platform for first-time used-car buyers in India.</p>
-    </div>
+    <section class="hero-card" aria-labelledby="about-title">
+        <div class="hero-copy">
+            <h1 id="about-title">Know the car before you buy the car.</h1>
+            <p>Fair-price estimates, risk screening, and maintenance forecasts for first-time used-car buyers in India.</p>
+        </div>
+        <div class="hero-brand" aria-label="Used-Car Reality Check">
+            <span>USED-CAR</span>
+            <strong>REALITY<br>CHECK</strong>
+            <small>PRICE · RISK · UPKEEP</small>
+        </div>
+    </section>
     """, unsafe_allow_html=True)
 
     st.subheader("🎯 Problem Statement")
@@ -906,7 +1110,7 @@ def page_about() -> None:
 
     st.subheader("🏗️ Technology Stack")
     tech_data = [
-        {"Component": "Frontend & Visualisation", "Technology": "Streamlit, Plotly"},
+        {"Component": "Frontend & Visualisation", "Technology": "Streamlit, Plotly, custom HTML/CSS"},
         {"Component": "Data Processing", "Technology": "Pandas, NumPy"},
         {"Component": "Machine Learning", "Technology": "Scikit-learn (RandomForestRegressor, IsolationForest)"},
         {"Component": "ML Pipeline", "Technology": "ColumnTransformer, SimpleImputer, OneHotEncoder, Pipeline"},
