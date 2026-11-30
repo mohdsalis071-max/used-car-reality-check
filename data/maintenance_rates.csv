@@ -1,0 +1,4 @@
+segment,base_annual_service,age_rate_per_year,mileage_rate_per_10k_km,tyres_annual_reserve,brakes_annual_reserve,battery_annual_reserve,suspension_annual_reserve,other_repair_reserve,uncertainty_pct
+Hatchback,5500,900,1200,3500,1800,1400,2000,2500,0.20
+Sedan,8500,1400,1700,5000,2600,1800,3200,4000,0.22
+SUV,12000,2000,2400,7500,3600,2400,4800,5500,0.25
