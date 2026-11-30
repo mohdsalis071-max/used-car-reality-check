@@ -42,77 +42,107 @@ st.markdown(
     """
     <style>
     .stApp {
-        background-color: #F8FAFC;
-        color: #1E293B;
+        background-color: #F4F7FB;
+        color: #0F172A;
+    }
+    section[data-testid="stSidebar"] {
+        background-color: #FFFFFF;
+        border-right: 1px solid #E2E8F0;
     }
     h1, h2, h3, h4 {
         color: #0F2744 !important;
         font-family: 'Inter', 'Segoe UI', sans-serif;
+        font-weight: 700;
     }
     .hero-card {
-        background: linear-gradient(135deg, #0F2744 0%, #1E3A8A 100%);
+        background: linear-gradient(135deg, #0F2744 0%, #1D4ED8 65%, #2563EB 100%);
         color: #FFFFFF;
-        padding: 1.5rem 2rem;
-        border-radius: 12px;
-        margin-bottom: 1.25rem;
-        box-shadow: 0 4px 12px rgba(15, 39, 68, 0.12);
+        padding: 1.75rem 2.1rem;
+        border-radius: 14px;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 8px 24px rgba(15, 39, 68, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.12);
     }
     .hero-card h1 {
         color: #FFFFFF !important;
         margin: 0;
-        font-size: 1.9rem;
-        letter-spacing: 0.5px;
+        font-size: 2rem;
+        letter-spacing: 0.4px;
     }
     .hero-card p {
-        color: #DBEAFE;
-        margin: 0.35rem 0 0 0;
+        color: #E0F2FE;
+        margin: 0.45rem 0 0 0;
         font-size: 1.05rem;
     }
-    .metric-card {
+    div[data-testid="stMetric"] {
         background-color: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-radius: 10px;
-        padding: 1rem 1.2rem;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+        border-radius: 12px;
+        padding: 1rem 1.15rem;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    div[data-testid="stMetricLabel"] {
+        color: #475569 !important;
+        font-weight: 600;
+    }
+    div[data-testid="stMetricValue"] {
+        color: #0F2744 !important;
+    }
+    .stButton > button {
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.15s ease-in-out;
     }
     .badge-green {
         display: inline-block;
         background-color: #DCFCE7;
-        color: #15803D;
-        padding: 0.25rem 0.75rem;
+        color: #166534;
+        border: 1px solid #BBF7D0;
+        padding: 0.3rem 0.85rem;
         border-radius: 999px;
         font-weight: 600;
-        font-size: 0.85rem;
+        font-size: 0.88rem;
     }
     .badge-amber {
         display: inline-block;
         background-color: #FEF3C7;
-        color: #B45309;
-        padding: 0.25rem 0.75rem;
+        color: #92400E;
+        border: 1px solid #FDE68A;
+        padding: 0.3rem 0.85rem;
         border-radius: 999px;
         font-weight: 600;
-        font-size: 0.85rem;
+        font-size: 0.88rem;
     }
     .badge-red {
         display: inline-block;
         background-color: #FEE2E2;
-        color: #B91C1C;
-        padding: 0.25rem 0.75rem;
+        color: #991B1B;
+        border: 1px solid #FECACA;
+        padding: 0.3rem 0.85rem;
         border-radius: 999px;
         font-weight: 600;
-        font-size: 0.85rem;
+        font-size: 0.88rem;
     }
     .flag-box {
-        background-color: #FFFFFF;
         border-left: 4px solid #CBD5E1;
-        border-radius: 8px;
-        padding: 0.85rem 1rem;
-        margin-bottom: 0.65rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        border-radius: 10px;
+        padding: 0.95rem 1.15rem;
+        margin-bottom: 0.75rem;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        color: #1E293B;
     }
-    .flag-High { border-left-color: #B91C1C; }
-    .flag-Medium { border-left-color: #B45309; }
-    .flag-Low { border-left-color: #1D4ED8; }
+    .flag-High {
+        background-color: #FEF2F2;
+        border-left-color: #DC2626;
+    }
+    .flag-Medium {
+        background-color: #FFFBEB;
+        border-left-color: #D97706;
+    }
+    .flag-Low {
+        background-color: #EFF6FF;
+        border-left-color: #2563EB;
+    }
     </style>
     """,
     unsafe_allow_html=True,
