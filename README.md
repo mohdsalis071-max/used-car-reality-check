@@ -23,7 +23,7 @@ First-time used-car buyers in India often struggle to verify whether a seller's 
 ## Technology Stack
 
 - **Language:** Python 3.10+
-- **Frontend & Visualisation:** Streamlit, Plotly, Matplotlib
+- **Frontend & Visualisation:** Streamlit, Plotly, Matplotlib, custom HTML/CSS
 - **Data & ML:** Pandas, NumPy, Scikit-learn (`RandomForestRegressor`, `IsolationForest`), Joblib
 - **PDF Reporting:** ReportLab
 - **Testing:** Pytest
