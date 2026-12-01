@@ -23,6 +23,7 @@ Use the system UI sans-serif stack for all labels, controls, and prose. Headings
 - Metrics, tables, risk flags, forms, and expanders share white surfaces and quiet borders.
 - Primary actions and selected navigation use inspection lime; red and amber remain reserved for risk states.
 - Plotly charts use graphite and muted green tones.
+- The saved-car shortlist uses native Streamlit forms and tables for listing entry and side-by-side comparison, with explicit session lifetime and unverified-data messaging.
 - At tablet widths, reduce page padding and masthead scale. At 640px and below, stack the masthead and metrics for a narrow viewport.
 - Preserve visible keyboard focus and respect reduced-motion preferences.
 

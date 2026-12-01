@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
@@ -383,6 +385,63 @@ def _init_session_state() -> None:
         }
     if "rates_df" not in st.session_state:
         st.session_state["rates_df"] = load_maintenance_rates()
+    if "saved_cars" not in st.session_state:
+        st.session_state["saved_cars"] = []
+
+
+def _parse_saved_cars_export(payload: Any) -> List[Dict[str, Any]]:
+    if not isinstance(payload, dict) or payload.get("version") != 1:
+        raise ValueError("This file is not a supported shortlist backup.")
+
+    cars = payload.get("cars")
+    if not isinstance(cars, list) or len(cars) > 1000:
+        raise ValueError("The shortlist backup must contain no more than 1,000 listings.")
+
+    valid_fuels = {"Petrol", "Diesel", "CNG", "LPG", "Electric"}
+    valid_transmissions = {"Manual", "Automatic"}
+    current_year = datetime.now().year + 1
+    validated_cars = []
+    seen_ids = set()
+
+    for index, car in enumerate(cars, start=1):
+        if not isinstance(car, dict):
+            raise ValueError(f"Listing {index} is not a valid object.")
+
+        car_id = car.get("id")
+        name = car.get("name")
+        year = car.get("year")
+        km = car.get("km")
+        price = car.get("price")
+        fuel = car.get("fuel")
+        transmission = car.get("transmission")
+
+        if not isinstance(car_id, str) or not car_id or car_id in seen_ids:
+            raise ValueError(f"Listing {index} has a missing or duplicate ID.")
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
+            raise ValueError(f"Listing {index} needs a name of 1–80 characters.")
+        if type(year) is not int or not 1985 <= year <= current_year:
+            raise ValueError(f"Listing {index} has an invalid manufacturing year.")
+        if isinstance(km, bool) or not isinstance(km, (int, float)) or not 0 <= km <= 1_000_000:
+            raise ValueError(f"Listing {index} has an invalid odometer reading.")
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or not 0 <= price <= 50_000_000:
+            raise ValueError(f"Listing {index} has an invalid asking price.")
+        if not isinstance(fuel, str) or fuel not in valid_fuels:
+            raise ValueError(f"Listing {index} has an unsupported fuel type.")
+        if not isinstance(transmission, str) or transmission not in valid_transmissions:
+            raise ValueError(f"Listing {index} has an unsupported fuel or transmission type.")
+
+        seen_ids.add(car_id)
+        validated_cars.append({
+            "id": car_id,
+            "name": name.strip(),
+            "year": year,
+            "km": float(km),
+            "price": float(price),
+            "fuel": fuel,
+            "transmission": transmission,
+        })
+
+    return validated_cars
 
 
 # ──────────────────────────────── Model Loading ──────────────────────────────
@@ -642,9 +701,164 @@ def page_dashboard(model_bundle: Optional[Dict[str, Any]]) -> None:
         if st.button("🛠️ Estimate Maintenance", use_container_width=True):
             st.session_state["nav_page"] = "🛠️ Maintenance Estimator"
             st.rerun()
+        if st.button("🚘 Open Saved Cars", use_container_width=True):
+            st.session_state["nav_page"] = "🚘 Saved Cars"
+            st.rerun()
 
     with st.expander("🔧 Dataset & Model Retraining"):
         _render_setup_panel()
+
+
+def page_saved_cars() -> None:
+    st.title("🚘 Saved-Car Shortlist")
+    st.caption("Keep listings together and compare their asking prices and odometer readings side by side.")
+
+    cars = st.session_state["saved_cars"]
+    st.info(
+        "Listings stay in this Streamlit session. Download a JSON backup to keep them for later. "
+        "Entered details are not verified, and this comparison does not estimate fair value or vehicle condition."
+    )
+
+    current_year = datetime.now().year
+    with st.form("saved_car_form", clear_on_submit=True):
+        st.subheader("Add a listing")
+        name = st.text_input("Car model or listing name", max_chars=80, placeholder="e.g. Honda City VX")
+        year_col, km_col, price_col = st.columns(3)
+        with year_col:
+            year = st.number_input("Manufacturing year", min_value=1985, max_value=current_year + 1, value=min(2018, current_year + 1), step=1)
+        with km_col:
+            km = st.number_input("Odometer (km)", min_value=0, max_value=1_000_000, value=45_000, step=1_000)
+        with price_col:
+            price = st.number_input("Asking price (₹)", min_value=0, max_value=50_000_000, value=450_000, step=10_000)
+
+        fuel_col, transmission_col = st.columns(2)
+        with fuel_col:
+            fuel = st.selectbox("Fuel", ["Petrol", "Diesel", "CNG", "LPG", "Electric"])
+        with transmission_col:
+            transmission = st.selectbox("Transmission", ["Manual", "Automatic"])
+        submitted = st.form_submit_button("Save to shortlist", type="primary")
+
+    if submitted:
+        clean_name = name.strip()
+        if not clean_name:
+            st.error("Enter a car model or listing name before saving.")
+        elif len(cars) >= 1000:
+            st.error("A shortlist can contain up to 1,000 listings.")
+        else:
+            cars.append({
+                "id": str(uuid4()),
+                "name": clean_name,
+                "year": int(year),
+                "km": float(km),
+                "price": float(price),
+                "fuel": fuel,
+                "transmission": transmission,
+            })
+            st.rerun()
+
+    st.subheader(f"Your shortlist ({len(cars)})")
+    if not cars:
+        st.write("No cars saved yet. Add a listing above to get started.")
+    else:
+        st.dataframe(
+            pd.DataFrame([{
+                "Listing": car["name"],
+                "Year": car["year"],
+                "Odometer": f"{car['km']:,.0f} km",
+                "Asking Price": _fmt_inr(car["price"]),
+                "Fuel": car["fuel"],
+                "Transmission": car["transmission"],
+            } for car in cars]),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        remove_col, _ = st.columns([1, 2])
+        with remove_col:
+            car_to_remove = st.selectbox(
+                "Remove a listing",
+                options=cars,
+                format_func=lambda car: car["name"],
+                key="saved_car_to_remove",
+            )
+            if st.button("Remove selected listing", key="remove_saved_car"):
+                st.session_state["saved_cars"] = [
+                    car for car in cars if car["id"] != car_to_remove["id"]
+                ]
+                st.rerun()
+
+        st.subheader("Side-by-side comparison")
+        first_col, second_col = st.columns(2)
+        car_ids = [car["id"] for car in cars]
+        cars_by_id = {car["id"]: car for car in cars}
+        previous_first = st.session_state.get("saved_car_compare_a")
+        previous_second = st.session_state.get("saved_car_compare_b")
+        if (
+            len(car_ids) > 1
+            and previous_first in cars_by_id
+            and previous_second == previous_first
+        ):
+            st.session_state["saved_car_compare_b"] = next(
+                car_id for car_id in car_ids if car_id != previous_first
+            )
+        with first_col:
+            first_id = st.selectbox(
+                "Listing A",
+                options=car_ids,
+                format_func=lambda car_id: cars_by_id[car_id]["name"],
+                key="saved_car_compare_a",
+            )
+        with second_col:
+            second_id = st.selectbox(
+                "Listing B",
+                options=car_ids,
+                index=min(1, len(car_ids) - 1),
+                format_func=lambda car_id: cars_by_id[car_id]["name"],
+                key="saved_car_compare_b",
+            )
+
+        if first_id == second_id:
+            st.caption("Choose two different listings to compare them.")
+        else:
+            first_car, second_car = cars_by_id[first_id], cars_by_id[second_id]
+            st.dataframe(
+                pd.DataFrame([
+                    {"Detail": "Year", "Listing A": first_car["year"], "Listing B": second_car["year"]},
+                    {"Detail": "Odometer", "Listing A": f"{first_car['km']:,.0f} km", "Listing B": f"{second_car['km']:,.0f} km"},
+                    {"Detail": "Asking price", "Listing A": _fmt_inr(first_car["price"]), "Listing B": _fmt_inr(second_car["price"])},
+                    {"Detail": "Fuel", "Listing A": first_car["fuel"], "Listing B": second_car["fuel"]},
+                    {"Detail": "Transmission", "Listing A": first_car["transmission"], "Listing B": second_car["transmission"]},
+                ]),
+                use_container_width=True,
+                hide_index=True,
+            )
+            st.caption("This comparison reflects only the details you entered; it is not a purchase recommendation.")
+
+    with st.expander("Import or export shortlist backup"):
+        export_col, import_col = st.columns(2)
+        with export_col:
+            st.download_button(
+                "Download JSON backup",
+                data=json.dumps({"version": 1, "cars": cars}, indent=2),
+                file_name="used-car-shortlist.json",
+                mime="application/json",
+                disabled=not cars,
+            )
+        with import_col:
+            uploaded_backup = st.file_uploader("Upload a shortlist JSON backup", type=["json"], key="saved_car_backup")
+            if uploaded_backup is not None and st.button("Import backup", key="import_saved_car_backup"):
+                try:
+                    if uploaded_backup.size > 1_000_000:
+                        raise ValueError("Backup file must be smaller than 1 MB.")
+                    imported_cars = _parse_saved_cars_export(
+                        json.loads(uploaded_backup.getvalue().decode("utf-8"))
+                    )
+                except (UnicodeDecodeError, ValueError) as exc:
+                    st.error(f"Could not import shortlist: {exc}")
+                else:
+                    st.session_state["saved_cars"] = imported_cars
+                    st.success(f"Imported {len(imported_cars)} listings.")
+                    st.rerun()
 
 
 def page_analyse_car(model_bundle: Optional[Dict[str, Any]]) -> None:
@@ -1160,6 +1374,7 @@ def main() -> None:
 
         pages = [
             "🏠 Dashboard",
+            "🚘 Saved Cars",
             "🔍 Analyse a Car",
             "⚖️ Compare Cars",
             "🚩 Risk Analysis",
@@ -1187,6 +1402,8 @@ def main() -> None:
     page = st.session_state["nav_page"]
     if page == "🏠 Dashboard":
         page_dashboard(model_bundle)
+    elif page == "🚘 Saved Cars":
+        page_saved_cars()
     elif page == "🔍 Analyse a Car":
         page_analyse_car(model_bundle)
     elif page == "⚖️ Compare Cars":
