@@ -19,6 +19,7 @@ First-time used-car buyers in India often struggle to verify whether a seller's 
 5. **Two-Car Comparison:** Side-by-side comparison of two vehicles across fair price, asking price, age, mileage, ownership, maintenance, and risk flags.
 6. **Model Insights:** Displays train/test split sizes, MAE, RMSE, R², grouped feature importances, Actual vs Predicted scatter plot, and residual distribution.
 7. **Buyer Inspection Checklist & PDF Report:** Interactive user-confirmed checklist and one-click ReportLab PDF export (`Download Vehicle Evaluation Report`).
+8. **Saved-Car Shortlist:** Save listing details for the active Streamlit session, compare two saved cars side by side, and import/export a JSON backup.
 
 ## Technology Stack
 
@@ -85,7 +86,10 @@ pytest
 
 # 6. Launch the Streamlit application
 streamlit run app.py
+
 ```
+
+Open **Saved Cars** from the Streamlit navigation to add listings and compare two at a time. Shortlist data stays in the active Streamlit session; download a JSON backup to keep it between sessions, then upload that backup when needed.
 
 ## Machine Learning Approach & Evaluation Metrics
 
